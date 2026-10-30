@@ -1,0 +1,33 @@
+[project]
+name = "phd-graph-learning"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "JordiConrado", email = "jordi.conrado@outlook.com" }
+]
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numpy>=2.4.6",
+    "pandas>=3.1.0",
+    "pygsp>=0.6.1",
+    "scipy>=1.17.1",
+    "torch>=2.15.0",
+    "torch-geometric>=2.8.1",
+]
+
+[project.scripts]
+phd-graph-learning = "phd_graph_learning:main"
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
