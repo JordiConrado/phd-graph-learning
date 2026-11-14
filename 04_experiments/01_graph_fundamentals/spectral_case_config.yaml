@@ -1,0 +1,36 @@
+# Flow control parameters
+flow_control:
+  run_experiment: True
+
+# Graph Initialization Settings
+graph:
+  graph_name: Minnesota
+  normalized_graph: True
+
+# Spectral Analysis & Diagnostics
+spectral_analysis:
+  tolerance: 1.0e-8
+  residual: 1.0e-12                         # residual tolerance for eigenvalue computation
+  pct_saturation: 98                        # percentile used to clip the color scale
+  analyze_spectrum_symmetry: True
+  meaningful_magnitude_threshold: 1.0e-3
+  analyze_lambda_1_multiplicity: True
+  multiplicity_tolerance: 1.0e-8
+  analyze_degree_distribution: True
+
+# Wavelet Filter Bank Parameters
+wavelet_analysis:
+  wavelet_type: MexicanHat
+  Nf: 6
+  lpfactor: 20
+  normalize: False
+
+# Random Signal Generation
+random_signal:
+  smooth_signal: True
+  upper_limit_random_signal: 0.3
+
+# Geographic Reference Coordinates [Longitude, Latitude]
+coordinates:
+  twin_cities: [-93.2650, 44.9778]
+  northeast_tip: [-89.553, 49.001]
