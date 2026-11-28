@@ -1,0 +1,72 @@
+# my_tools.py
+import numpy as np
+
+def smart_float_format(x, decimals=5, sci_decimals=2, threshold=1e-4):
+    if x != 0 and abs(x) < threshold:
+        return f"{x:.{sci_decimals}e}"
+    return f"{x:.{decimals}f}"
+
+def setup_numpy_formatting(decimals=5, sci_decimals=2, threshold=1e-4):
+    np.set_printoptions(
+        precision=decimals,
+        suppress=True,
+        formatter={
+            'float_kind': lambda x: smart_float_format(x, decimals, sci_decimals, threshold)
+        }
+    )
+
+class Tee:
+    def __init__(self, *streams):
+        self.streams = streams
+
+    def write(self, text):
+        for stream in self.streams:
+            stream.write(text)
+
+    def flush(self):
+        for stream in self.streams:
+            stream.flush()
+
+def plot_signed(G, signal, limit, title, ax, vertex_size=12, cmap="RdBu_r"):
+    """Plot a signed graph signal with symmetric colour limits ±limit and a diverging colormap."""
+    G.plot(signal, limits=(-limit, limit), colorbar=True, title=title,
+           vertex_size=vertex_size, ax=ax)
+    scatter = next(c for c in ax.collections if isinstance(c, PathCollection))
+    scatter.set_cmap(cmap)
+    scatter.set_clim(-limit, limit)
+    return scatter
+
+
+def print_signal_metrics(G, signal, description, spatial_energy_f=None, print_node_values=True):
+    """Print the mean of the signal values grouped by node degree."""
+    degrees = np.asarray(G.W.sum(axis=1)).ravel()
+    signal = np.asarray(signal).ravel()
+
+    print(f"\n--{description} metrics:")
+    print(f"  Mean by node degree:")
+
+
+    print(f"  | {'Degree':^6} | {'Nodes':^5} | {'Mean':^7} |")
+    print(f"  |{'-' * 8}|{'-' * 7}|{'-' * 9}|")
+
+    for degree in np.unique(degrees):
+        values = signal[degrees == degree]
+        print(
+            f"  | {degree:>6.0f} | "
+            f"{len(values):>5.0f} | "
+            f"{values.mean():>7.5f} |"
+        )
+
+    print(f"\n  {description} shape: {signal.shape}")
+    print(f"  {description} minimum value: {smart_float_format(np.min(signal))}")
+    print(f"  {description} maximum value: {smart_float_format(np.max(signal))}")
+    print(f"  {description} mean value: {smart_float_format(np.mean(signal))}")
+    print(f"  {description} spatial energy: {smart_float_format(spatial_energy_f)}")
+
+    if print_node_values:
+        print(f"\n  First 20 elements of {description}:\n {signal[:20]}")
+
+        # print x-signal values at nodes 96, 101, and 115
+        print(f"\n  {description} value at node 96: {smart_float_format(signal[96])}")
+        print(f"  {description} value at node 101: {smart_float_format(signal[101])}")
+        print(f"  {description} value at node 115: {smart_float_format(signal[115])}")

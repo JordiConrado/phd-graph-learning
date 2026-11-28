@@ -1,11 +1,7 @@
-# Flow control parameters
-flow_control:
-  run_experiment: True
-
 # Graph Initialization Settings
 graph:
   graph_name: Minnesota
-  normalized_graph: True
+  normalized_graph: True  # Use Normalized Laplacian for spectral analysis
 
 # Spectral Analysis & Diagnostics
 spectral_analysis:
@@ -31,6 +27,72 @@ random_signal:
   upper_limit_random_signal: 0.3
 
 # Geographic Reference Coordinates [Longitude, Latitude]
+atom_centers:
+  - node: 1435
+    region: twin_cities
+    degree: 1
+    role: dead-end
+
+  - node: 96
+    region: northeast
+    degree: 1
+    role: dead-end
+
+  - node: 1447
+    region: twin_cities
+    degree: 4
+    role: junction
+
+  - node: 101
+    region: northeast
+    degree: 3
+    role: junction
+
+  - node: 1043
+    region: twin_cities
+    degree: 2
+    role: isolated
+
+  - node: 345
+    region: northeast
+    degree: 2
+    role: isolated
+
+  - node: 977
+    region: twin_cities
+    degree: 2
+    role: chain
+
+  - node: 156
+    region: northeast
+    degree: 2
+    role: chain
+
+  - node: 1415            # junction node that is not linked to dead-ends, or degree-2 nodes
+    region: twin_cities
+    degree: 3
+    role: junction
+
+  - node: 189             # junction node that is not linked to dead-ends, or degree-2 nodes
+    region: northeast
+    degree: 3
+    role: junction
+
+  - node: 1224            # junction node that is not linked to dead-ends, or degree-2 nodes
+    region: twin_cities
+    degree: 4
+    role: junction
+
+  - node: 190             # junction node that is not linked to dead-ends, or degree-2 nodes
+    region: northeast
+    degree: 4
+    role: junction
+
+  - node: 115            # the other twin node of the dead-end node 96, which is a degree-1 node
+    region: northeast
+    degree: 1
+    role: dead-end
+
 coordinates:
   twin_cities: [-93.2650, 44.9778]
   northeast_tip: [-89.553, 49.001]

@@ -24,3 +24,6 @@ venv/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# temporary files
+04_experiments/01_graph_fundamentals/reports/*
