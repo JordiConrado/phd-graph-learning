@@ -27,8 +27,9 @@ atom_config:
 
 # Random Signal Generation
 signal:
-  type: constant          # Type of signal to generate: 'constant', 'smooth', or 'events'
+  type: constant #background #constant          # Type of signal to generate: 'constant', 'background', or 'events'
   random_seed: 42         # Seed for reproducibility of the random signal
+  smooth_signal: True    # If True, generate a smooth signal by filtering with a low-pass filter
   upper_limit_random_signal: 0.3  # either for constant signal, or random signal with values in [0, 0.3]
 
 # Geographic Reference Coordinates [Longitude, Latitude]
