@@ -53,9 +53,9 @@ def main():
     print("STEP 16 - Twin nodes Analysis: Identity Check")
     print("============================================================")
 
-    # region Section 00
+
     # ---------------------------------------------
-    # 00. Minnesota graph initialization
+    # STEP 00. Minnesota graph initialization
     # ---------------------------------------------
     print("\n============================================================")
     print("STEP 00 - Minnesota Graph Initialization")
