@@ -21,6 +21,10 @@ wavelet_analysis:
   lpfactor: 20
   normalize: False
 
+# Atom Analysis Parameters
+atom_analysis:
+  support_threshold: 0.1    # Threshold for effective support calculation (relative to max|atom|)
+
 # Random Signal Generation
 random_signal:
   smooth_signal: True

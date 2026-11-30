@@ -175,7 +175,7 @@ def main():
 
     # Plot second-smallest eigenvector
     fig, axes =  G.plot(u_2, title=f"Smallest non-zero eigenvector (Fiedler vector) (λ = {my_tools.smart_float_format(lambda_2)})", vertex_size=12)
-    report.add_figure(fig,f"Smallest non-zero eigenvector (Fiedler vector) (λ = {my_tools.smart_float_format(lambda_2)})")
+    report.add_figure(fig,f"Step 02 -- Smallest non-zero eigenvector (Fiedler vector) (λ = {my_tools.smart_float_format(lambda_2)})")
     plt.show()
 
     # Plot highest eigenvector
@@ -212,7 +212,7 @@ def main():
                 f"Same eigenvector\nlimits ±{p_pct_saturation}th percentile of |u| = ±{my_tools.smart_float_format(limit_pct)} "
                 f"(tail; {n_saturated} nodes saturated, max|u|/limit = {my_tools.smart_float_format(ratio)})", axes[1])
     fig.tight_layout()
-    report.add_figure(fig, f"Largest eigenvector (λ = {my_tools.smart_float_format(max_eigenvalue)}): core and tail")
+    report.add_figure(fig, f"Step 02 -- Largest eigenvector (λ = {my_tools.smart_float_format(max_eigenvalue)}): core and tail")
     plt.show()
 
     # ---------------------------------------------
@@ -269,7 +269,7 @@ def main():
         plt.xlabel('Eigenvalue')
         plt.ylabel('Frequency')
         plt.grid()
-        report.add_figure(plt.gcf(),"Histogram of Eigenvalues")
+        report.add_figure(plt.gcf(),"Step 03 - Histogram of Eigenvalues")
         plt.show()
     else:
         print("\n============================================================")
@@ -308,7 +308,7 @@ def main():
         print("  Degree distribution (degree: count):")
         for i, count in enumerate(degree_distribution):
             if count > 0:
-                print(f"  {i}: {count}")
+                print(f"  {i}: {count:>5} --- {count / G.N * 100:>6.2f}% of nodes")
 
         # degree-2 nodes act as links instead of intersections
         # chains of degree-2 act as paths, which may shape the eigenvectors
@@ -354,7 +354,7 @@ def main():
                            vertex_color=node_colors,
                            colorbar=False,
                            title='Nodes with degree 2 highlighted')
-        report.add_figure(fig,"Nodes with degree 2 highlighted")
+        report.add_figure(fig,"Step 05 - Nodes with degree 2 highlighted")
         plt.show()
     else:
         print("============================================================")
@@ -411,7 +411,7 @@ if __name__ == "__main__":
     # ---------------------------------------------
     # 0. Initialize reporting
     # ---------------------------------------------
-    report = HTMLReport(title="Spectral Case Experiment Check_1_1, Step_1")
+    report = HTMLReport(title="Spectral Case Experiment Check_1_1, Step_1: Graph and spectrum")
 
     console_output = StringIO()
     with redirect_stdout(console_output):

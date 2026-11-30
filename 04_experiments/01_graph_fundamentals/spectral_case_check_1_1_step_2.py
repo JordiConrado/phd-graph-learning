@@ -41,12 +41,16 @@ def main():
     print("STEP 06 - Placeholder for future analysis or experiments")
     print("STEP 07 - Wavelet Analysis: Create Wavelet Filter Bank")
     print("STEP 08 - Wavelet Analysis: Wavelet Frames and Frames Bounds")
-    print("STEP 09 - Random Signal: Create Random Signal and Smooth it")
-    print("STEP 10 - Filter Signal: Filter the Signal and Compare Spatial and Spectral Energy")
+    print("STEP 09 - Placeholder for future analysis or experiments")
+    print("STEP 10 - Placeholder for future analysis or experiments")
+    # print("STEP 09 - Random Signal: Create Random Signal and Smooth it")
+    # print("STEP 10 - Filter Signal: Filter the Signal and Compare Spatial and Spectral Energy")
     print("STEP 11 - Atom Analysis: Visualize Wavelet Atoms in the Vertex Domain")
     print("STEP 12 - Atom Analysis: Calculate Effective Support and Hop Radius")
     print("STEP 13 - Atom Analysis: Radial Profiles")
     print("STEP 14 - Atom Analysis: Zero-Sum Check")
+    print("STEP 15 - Neighborhood Analysis: Neighbor Details for Each Atom Center")
+    print("STEP 16 - Twin nodes Analysis: Identity Check")
     print("============================================================")
 
     # region Section 00
@@ -84,7 +88,6 @@ def main():
     eigenvectors = G.U
 
 
-    # region Section 06
     # ---------------------------------------------
     # STEP 06 - Emtpy
     # ---------------------------------------------
@@ -125,13 +128,13 @@ def main():
               if not p_normalize else
               "  g_j(1) = scale_j^(3/2) * exp(-scale_j)")
 
-        print("--Configurationg parameters:")
+        print("--Configuration parameters:")
         print(f"  Wavelet type: {p_wavelet_type}")
         print(f"  Number of filters (Nf): {p_Nf}")
         print(f"  Low-pass factor (lpfactor): {p_lpfactor}")
         print(f"  Normalize: {p_normalize}")
 
-        print(f"\n  {p_wavelet_type} Wavelet filter bank created")
+        print(f"\n--Action completed - {p_wavelet_type} Wavelet filter bank created")
 
     print("\n--Wavelet eigenvalues:")
     # lmax and lmin are used to compute the scales of the wavelet filter bank.
@@ -142,7 +145,9 @@ def main():
     lmin = lmax / p_lpfactor
     print(f"  Maximum eigenvalue used in the Wavelet filter bank: {my_tools.smart_float_format(lmax)}")
     print(f"  Minimum eigenvalue used in the Wavelet filter bank: {my_tools.smart_float_format(lmin)}")
-    print(f"\n  Compare G.lmax with the maximum eigenvalue of the graph:")
+    print(f"\n  Verification - Wavelet eigenvalues:")
+    print(f"  Compare G.lmax with the maximum eigenvalue of the graph:")
+    print(f"  G.lmax is direct value from G.lmax, and max eigenvalue is computed from max(G.e). They should be equal.")
     print("  G.lmax:", my_tools.smart_float_format(G.lmax), "| max eigenvalue:", my_tools.smart_float_format(lmax), "| equal:", np.isclose(G.lmax, lmax))
 
     wavelet_class = getattr(filters, p_wavelet_type)
@@ -175,29 +180,62 @@ def main():
             text.set_text(new_label)
             text.set_fontsize(8)
 
-    report.add_figure(plt.gcf(),"Step 6 -- Filter bank of Mexican Hat wavelets")
+    report.add_figure(plt.gcf(),"Step 7 -- Filter bank of Mexican Hat wavelets")
     plt.show()
 
     # Recompute the scales independently and compare with the filter's own
     Nscales = p_Nf - 1
     scales = utils.compute_log_scales(lmin, lmax, Nscales)
-    print("\n--Wavelet scales:")
+    print("\n--Verification - Wavelet scales:")
+    print("  Recomputed scales is calculated using PyGSP library function compute_log_scales(lmin, lmax, Nscales)")
+    print("  Filter scales is the scales computed internally by the wavelet filter bank.")
+    print("  They should be equal if the wavelet filter is implemented correctly.")
     print("  Recomputed scales:", scales)
     print("  Filter scales:    ", wavelet_filter.scales)
     print("  Scales match:", np.allclose(scales, wavelet_filter.scales))
 
     # Evaluate all filters with the public method: one row per filter
     # 20,001 points: lambda step about 1e-4, enough for 4-decimal peaks
+    # linespace creates an array of 20,001 points from 0 to G.lmax, inclusive
+    # the grid provides a dense sampling of the continuous filter response over the entire spectral range of the graph, from 0 to G.lmax.
+    # This allows for accurate evaluation of the filter responses and identification of peaks.
     lambda_grid = np.linspace(0, G.lmax, 20001)
+
+    # wavelet.evaluate(lambda_grid) evaluates the wavelet filter bank at each point in lambda_grid,
+    # returning a 2D array where each row corresponds to a filter and each column corresponds to a point in lambda_grid.
+    # the shape of this evaluate array is (n_filters, len(lambda_grid)).
+    # With np.asarray, we convert the result to a numpy array, allowing numerical operations and manipulations.
+    # The reshape operation ensures that the resulting array has the shape (n_filters, -1),
+    # where n_filters is the number of filters in the wavelet filter bank, and -1 allows numpy to infer automatically
+    # the appropriate number of columns based on the total number of elements.
+    # responses is a 2D array where each row corresponds to a filter and each column corresponds to a point in lambda_grid.
     responses = np.asarray(wavelet_filter.evaluate(lambda_grid)).reshape(wavelet_filter.n_filters, -1)
 
-    # find index for lamb = 1 in the grid
-    lamb_1_idx = np.argmin(np.abs(lambda_grid - 1))
+    g_at_1 = wavelet_filter.evaluate(1.0)          # shape (n_filters,)
 
     # Print wavelet summary
     print("\n--Wavelet Bank Summary:")
-    headers = ["Band", "Scale (s)", "Lambda at Peak", "Value at Peak", "Value at λ=1", "Edge?"]
-    col_alignment = ("left", "right", "right", "right", "right", "left")
+    headers = ["Band",
+               "Scale (s)",
+               "Lambda at Peak",
+               "Value at Peak",
+               "Value at λ=1",
+               "Edge?"
+               ]
+    col_alignment = ("left",     # Band
+                     "right",    # Scale (s)
+                     "right",    # Lambda at Peak
+                     "right",    # Value at Peak
+                     "right",    # Value at λ=1
+                     "left"      # Edge?
+                     )
+    float_format = ("",         # Band
+                    ".5f",         # Scale (s)
+                    ".5f",         # Lambda at Peak
+                    ".5f",         # Value at Peak
+                    ".5f",         # Value at λ=1
+                    ""          # Edge?
+                    )
     rows = []
 
     for idx in range(wavelet_filter.n_filters):
@@ -209,7 +247,7 @@ def main():
         at_edge = peak_idx in (0, len(lambda_grid) - 1)
 
         # get filter response for each filter at lambda = 1
-        response_at_1 = response[lamb_1_idx]
+        response_at_1 = g_at_1[idx]
 
         if idx == 0:
             name, scale_str = "Low-pass", "-"
@@ -252,12 +290,17 @@ def main():
 
     # Individual wavelet contributions
     for j in range(responses.shape[0]):
+        if j == 0:
+            label = "Low-pass filter"
+        else:
+            label = f"Wavelet {j}"
+
         ax.plot(
             G.e,
             np.abs(responses[j, :]) ** 2,
             linewidth=1.2,
             alpha=0.75,
-            label=f"Wavelet scale {j + 1}"
+            label=label
         )
 
     # Total G(lambda), including scaling function
@@ -278,237 +321,28 @@ def main():
     ax.set_title(r"Spectral Coverage of the Wavelet Bank $G(\lambda)=h(\lambda)^2+\sum_{j=1}^{J}g(t_j\lambda)^2$")
 
     ax.grid(True, alpha=0.25)
+
     ax.legend()
+
     #plt.tight_layout()
     report.add_figure(plt.gcf(),"Step 8 -- Spectral Coverage of the Wavelet Bank")
     plt.show()
 
     # ---------------------------------------------
-    # STEP 09. Random Signal: Create random signal and analyze its wavelet transform
+    # STEP 09 - Emtpy
     # ---------------------------------------------
-    # since there will be corrections of the same signal, the following naming convention is used:
-    # {variable}_x: variable in raw x units
-    # {variable}_y: variable in y units (either input to filter or output from filter)
     print("\n============================================================")
-    print("STEP 09 - Random Signal: Create Random Signal and Smooth it")
+    print("STEP 09 - Placeholder for future analysis or experiments")
     print("============================================================")
-
-    print(f"\n--Random signal will {('be smoothed with Heat filter' if p_smooth_signal else 'not be smoothed')}")
-    # 1. Create a random signal on the graph, smooth the signal with a filter and
-    # rescale it to the interval [0, 0.3] for visualization purposes
-    if p_smooth_signal: #
-
-        # 1. Generate a random signal on the graph with values between 0 and p_upper_limit_random_signal
-        np.random.seed(42)  # For reproducibility
-        # Generate a random signal on the graph with values between 0 and 0.3
-        input_x = np.random.rand(G.N) * p_upper_limit_random_signal
-        # Compute x-signal total energy in the vertex domain
-        spatial_energy_input_x = np.sum(np.abs(input_x)**2)
-
-        # Print raw x-signal metrics
-        my_tools.print_signal_metrics(G, input_x, "Raw input x-signal", spatial_energy_input_x, print_node_values=True)
-
-        # 2. Apply correction to the random signal by multiplying it by the square root of the degree of each node
-        input_y = input_x.copy()
-        input_y *= np.sqrt(G.dw)
-        # Compute y-signal total energy in the vertex domain
-        spatial_energy_input_y = np.sum(np.abs(input_y) ** 2)
-        # Print y-signal metrics
-        my_tools.print_signal_metrics(G, input_y, "Degree-corrected input y-signal (y = D^{1/2}x)", spatial_energy_input_y, print_node_values=True)
-
-        # 3. Apply a low-pass filter to smooth the y-signal
-        print("\n--Applying a low-pass filter to smooth y-signal:")
-        # Apply a low-pass filter to smooth the y- signal
-        # PyGSP Heat filter is defined as exp(−scale·λ/λ_max) capped at 1
-        low_pass_filter = filters.Heat(G, scale=20)  # scale is a smoothing parameter
-        smooth_y = low_pass_filter.filter(input_y, method='exact')
-        spatial_energy_smooth_y = np.sum(np.abs(smooth_y) ** 2)
-        # Print uncorrected output signal metrics
-        my_tools.print_signal_metrics(G, smooth_y, "Output smoothed y-signal ( h(L_n)y )", spatial_energy_smooth_y, print_node_values=True)
-        smooth_x = smooth_y.copy()
-        smooth_x /= np.sqrt(G.dw)
-        spatial_energy_smooth_x = np.sum(np.abs(smooth_x) ** 2)
-        # Print corrected output signal metrics
-        my_tools.print_signal_metrics(G, smooth_x, "Output smoothed x-signal ( D^{-1/2}h(L_n)y )", spatial_energy_smooth_x, print_node_values=True)
-
-        # 4.1 Twin nodes comparison of node values after smoothing and correction
-        print("\n--Twin nodes comparison of node values after smoothing and correction:")
-        print(f"  Raw input x-signal (node 96): {input_x[96]}")
-        print(f"  Raw input x-signal (node 115): {input_x[115]}")
-        print(f"  Raw input x-signal difference (node 96 - node 115): {input_x[96] - input_x[115]}")
-        print(f"  Smoothed x-signal (node 96): {smooth_x[96]}")
-        print(f"  Smoothed x-signal (node 115): {smooth_x[115]}")
-        print(f"  Smoothed x-signal difference (node 96 - node 115): {smooth_x[96] - smooth_x[115]}")
-        left_side = smooth_x[96] - smooth_x[115]
-        h_at_1 = low_pass_filter.evaluate(1).item()
-        right_side = (h_at_1 * (input_x[96] - input_x[115]))
-        print(f"  Verification - Left side (smoothed x-signal): {left_side}")
-        print(f"  Verification - Right side (raw x-signal): {right_side}")
-        print(f"  Left side - Right side = {left_side - right_side}")
-
-        # 5. Rescaling signal back to interval [0, 0.3]
-        print(f"\n--Rescaling output x-signal using min-max normalization:")
-        print(f"  using formula: f = 0.3 * (f - min(f)) / (max(f) - min(f))")
-
-        rescale_min = np.min(smooth_x)
-        rescale_max = np.max(smooth_x)
-        print(f"  min(f) = {my_tools.smart_float_format(rescale_min)}")
-        print(f"  max(f) = {my_tools.smart_float_format(rescale_max)}")
-
-        rescaled_smooth_x = (
-                0.3 * (smooth_x - rescale_min) / (rescale_max - rescale_min)
-        )
-
-        spatial_energy_rescaled_smooth_x = np.sum(np.abs(rescaled_smooth_x) ** 2)
-
-        # Print rescaled corrected output signal metrics
-        my_tools.print_signal_metrics(G, rescaled_smooth_x, "Rescaled output x-signal using min-max", spatial_energy_rescaled_smooth_x,
-                             print_node_values=True)
-        # Twin nodes comparison
-        print("\n--Twin nodes comparison of node values after rescaling:")
-        print(f"  Raw value x-signal (node 96): {input_x[96]}")
-        print(f"  Raw value x-signal (node 115): {input_x[115]}")
-        print(f"  Raw input x-signal difference (node 96 - node 115): {input_x[96] - input_x[115]}")
-        print(f"  Rescaled x-signal (node 96): {rescaled_smooth_x[96]}")
-        print(f"  Rescaled x-signal (node 115): {rescaled_smooth_x[115]}")
-        print(f"  Rescaled x-signal difference (node 96 - node 115): {rescaled_smooth_x[96] - rescaled_smooth_x[115]}")
-
-        left_side = rescaled_smooth_x[96] - rescaled_smooth_x[115]
-        h_at_1 = low_pass_filter.evaluate(1).item()
-        rescaling_a = 0.3 / (rescale_max - rescale_min)
-        right_side = (h_at_1 * rescaling_a * (input_x[96] - input_x[115]))
-        print(f"  Filter value at frequency 1: {h_at_1}")
-        print(f"  Rescaling factor: {rescaling_a}")
-        print(f"  Verification - Left side (rescaled): {left_side}")
-        print(f"  Verification - Right side (raw): {right_side}")
-        print(f"  left side - right side = {left_side - right_side}")
-
-    else:
-        print("\n--Random signal need to be smoothed")
-        return
+    print("")
 
     # ---------------------------------------------
-    # STEP 10. Filter random signal using the wavelet filter bank, and calculate error between spatial and spectral energy
+    # STEP 10 - Emtpy
     # ---------------------------------------------
-    # since there will be corrections of the same signal, the following naming convention is used:
-    # {variable}_x: variable in raw x units
-    # {variable}_y: variable in y units (either input to filter or output from filter)
     print("\n============================================================")
-    print("STEP 10 - Filter Signal: Filter the Signal and Compare Spatial and Spectral Energy")
+    print("STEP 10 - Placeholder for future analysis or experiments")
     print("============================================================")
-
-    # 1. Correct input signal by multiplying it by the square root of the degree of each node
-    rescaled_smooth_y = rescaled_smooth_x.copy()
-    rescaled_smooth_y *= np.sqrt(G.dw)   # Correct input from x to y-signal for filtering
-
-    # Take fourier tranform of the input signal
-    rescaled_smooth_y_hat = G.U.T @ rescaled_smooth_y
-
-    # 2. Filter the signal using the wavelet filter bank
-    print(f"\n--Filtering the signal using the wavelet filter bank:")
-    filtered_y = wavelet_filter.filter(rescaled_smooth_y, method='exact')  # Use 'exact' method for accurate filtering)
-    print(f"  Wavelet coefficients shape: {filtered_y.shape}")
-
-    # 3. Spatial and spectral energy comparison for each filter
-    print(f"\n--Spatial and spectral energy comparison for each filter:")
-    spatial_energy_filtered_y = []
-    spectral_energy_filtered_y = []
-    responses = wavelet_filter.evaluate(G.e)
-
-    for j in range(wavelet_filter.n_filters):
-        if j == 0:
-            label = "\n  Low-pass (Filter 0)"
-        else:
-            scale_val = wavelet_filter.scales[j - 1]
-            label = f"\n  Wavelet {j} (scale = {my_tools.smart_float_format(scale_val)})"
-
-        print(f"  {label}:")
-        # spatial energy of filter j before correction (as Hammond's equation 46 ) Σₙ|W(t,n)|² = Σ_ℓ g(tλ_ℓ)²ŷ_ℓ²
-        spatial_energy_filtered_y.append(np.sum(np.abs(filtered_y)[:, j] ** 2))  # compute energy before correction
-
-        # Compute the spectral energy of the filtered signal
-        spectral_energy_filtered_y.append(np.sum(rescaled_smooth_y_hat ** 2 * responses[j] ** 2))
-
-        # print results
-        print(f"  Filtered y-signal spatial energy: {my_tools.smart_float_format(spatial_energy_filtered_y[j])}")
-        print(f"  Filtered y-signal spectral energy: {my_tools.smart_float_format(spectral_energy_filtered_y[j])}")
-        print(f"  Energy difference (spectral - spatial): {my_tools.smart_float_format(spectral_energy_filtered_y[j] - spatial_energy_filtered_y[j])}")
-
-    # 4. Totals spatial and spectral energy comparison for all filters
-    total_spatial_energy_filtered_y = np.sum(np.array(spatial_energy_filtered_y))
-    total_spectral_energy_per_filter = np.sum(np.array(spectral_energy_filtered_y))
-    G_lambda = np.sum(np.abs(responses) ** 2, axis=0)
-    total_spectral_energy_filtered_y = np.sum(rescaled_smooth_y_hat ** 2 * G_lambda)
-
-    print(f"\n--Total spatial and spectral energy comparison for all filters:")
-    print(f"  Total filtered y-signal spatial energy: {my_tools.smart_float_format(total_spatial_energy_filtered_y)}")
-    print(f"  Total filtered y-signal spectral energy: {my_tools.smart_float_format(total_spectral_energy_filtered_y)}")
-    print(f"  Total spectral energy per filter: {my_tools.smart_float_format(total_spectral_energy_per_filter)}")
-    print(f"  Total spectral difference (energy per filter - filtered y-signal): {my_tools.smart_float_format(total_spectral_energy_per_filter - total_spectral_energy_filtered_y)}")
-    print(f"  Total energy difference (spectral - spatial): {my_tools.smart_float_format(total_spectral_energy_filtered_y - total_spatial_energy_filtered_y)}")
-
-    # print energy share per band
-    print(f"\n--Energy share per band:")
-    headers = ["Band", "Share %"]
-    col_alignment = ("left", "right")
-    float_format = ("", ".4f")
-    rows = []
-
-    for j in range(0, wavelet_filter.n_filters):
-        label = "Low-pass" if j == 0 else f"Wavelet {j}"
-        energy_share = spatial_energy_filtered_y[j] / total_spatial_energy_filtered_y * 100
-        rows.append([label,energy_share])
-
-    print(tabulate(rows, headers=headers, tablefmt="github", colalign=col_alignment, floatfmt=float_format))
-
-    # 5. Correct the filtered signal by dividing it by the square root of the degree of each node
-    filtered_x = filtered_y / np.sqrt(G.dw)[:, None]
-
-    # 6. Print filtered values at nodes 96, 101, and 115 for each filter (96 and 115 are twin nodes)
-    print(f"\n--Filtered signal values at nodes 96, 101, and 115 for each filter:")
-    for j in range(wavelet_filter.n_filters):
-        if j == 0:
-            label = "\n  Low-pass (Filter 0)"
-        else:
-            scale_val = wavelet_filter.scales[j - 1]
-            label = f"\n  Wavelet {j} (scale = {my_tools.smart_float_format(scale_val)})"
-        print(f"  {label}:")
-        print(f"  Filtered signal values at nodes:")
-        print(f"    Node 96: {my_tools.smart_float_format(filtered_x[96, j])}")
-        print(f"    Node 101: {my_tools.smart_float_format(filtered_x[101, j])}")
-        print(f"    Node 115: {my_tools.smart_float_format(filtered_x[115, j])}")
-        print(f"  Difference between node 96 and node 115: {my_tools.smart_float_format(filtered_x[96, j] - filtered_x[115, j])}")
-        print(f"  First 20 elements:")
-        print(f"    {filtered_x[:20, j]}")
-
-    # Perform identity check for twin nodes 96 and 115 using the wavelet filter bank
-    # what we are checking is that the difference between the filtered values at nodes 96 and 115
-    # should be equal to g_j(1) * (input signal[96] - input signal[115]):
-    # ψ₉₆ − ψ₁₁₅ = gⱼ(1)·(δ₉₆ − δ₁₁₅)
-
-    # print filtered values differences for node 96 and 115 by band
-    print(f"\n--Identity check for Node 96 and 115 difference by band (ψ₉₆ − ψ₁₁₅ = gⱼ(1)·(δ₉₆ − δ₁₁₅)):")
-    headers = ["Band", "g_j(1)", "Predicted", "Observed"]
-    col_alignment = ("left", "right", "right", "right")
-    float_format = ("", ".3e", ".3e", ".3e")
-    rows = []
-
-    g_at_1 = wavelet_filter.evaluate(1.0)          # shape (n_filters,)
-    twin_difference_x = rescaled_smooth_x[96] - rescaled_smooth_x[115]
-
-    for j in range(0, wavelet_filter.n_filters):
-        if j == 0:
-            label = "Low-pass"
-            g_j_1 = g_at_1[j]
-            rows.append([label, g_j_1, 0.0, 0.0])
-        else:
-            label = f"Wavelet {j}"
-            g_j_1 = g_at_1[j]
-            predicted = g_j_1 * twin_difference_x
-            observed = filtered_x[96, j] - filtered_x[115, j]
-            rows.append([label, g_j_1, predicted, observed])
-
-    print(tabulate(rows, headers=headers, tablefmt="github", colalign=col_alignment, floatfmt=float_format))
+    print("")
 
     # ---------------------------------------------
     # STEP 11. Atom analysis: visualize the wavelet atoms in the vertex domain
@@ -538,19 +372,18 @@ def main():
             "coords": G.coords[n],
             "label": f"{c['region']} {c['role']} ({n})",
             "atoms_y": atoms_y,             # (N, 6) for the zero-sum in y
-            "atoms_x": atoms_y / np.sqrt(G.dw)[:, None]
+            "atoms_x": atoms_y / np.sqrt(G.dw)[:, None]     # Output correction
         })
 
     # 2. Print atoms data from centers
-    print("\n-- Atoms Data:")
+    print(f"\n--Atoms Data: ({len(centers)} atoms)")
     headers = ["Node",
                "Region",
                "Degree",
                "Role",
                "Coords",
                "atoms_y",
-               "atoms_x",
-               "Label"
+               "atoms_x"
                ]
     col_alignment = ("right",   # Node
                      "left",    # Region
@@ -558,8 +391,7 @@ def main():
                      "left",    # Role
                      "right",   # Coords
                      "right",   # atoms_y
-                     "right",   # atoms_x
-                     "left"     # Label
+                     "right"    # atoms_x
                      )
     float_format = ("",         # Node
                     "",         # Region
@@ -567,8 +399,7 @@ def main():
                     "",         # Role
                     "",         # Coords
                     "",         # atoms_y
-                    "",         # atoms_x
-                    ""          # Label
+                    ""          # atoms_x
                     )
     rows =[]
 
@@ -580,9 +411,8 @@ def main():
                      c['role'],
                      coords,
                      str(c['atoms_y'].shape),
-                     str(c['atoms_x'].shape),
-                     c['label']]
-                    )
+                     str(c['atoms_x'].shape)
+                    ])
     print(tabulate(rows, headers=headers, tablefmt="github", colalign=col_alignment, floatfmt=float_format))
 
     # 4. Plot atoms using filter-specific color limits
@@ -667,7 +497,6 @@ def main():
     report.add_figure(fig,f"Step 11 -- Graph wavelet atoms - Rows indicate atoms centers, and columns indicate Filters)")
     plt.show()
 
-    print("\n--Atom analysis completed. The wavelet atoms in the vertex domain have been plotted.")
 
     # ---------------------------------------------
     # STEP 12. Atom analysis: Calculate the effective support for each atom and compare with the theoretical support
@@ -675,16 +504,18 @@ def main():
     # ---------------------------------------------
     print("\n============================================================")
     print("STEP 12 - Atom Analysis: Calculate Effective Support and Hop Radius")
-    print("A node is inside the effective support of an atom if its absolute value is greater than a small threshold (0.1)")
-    print("Effective support includes the set of nodes where node's value exceeds the 10% (SUPPORT_THRESHOLD) of the atom's maximum value,")
-    print("while the hop radius indicates how far the influence of the atom extends in terms of graph distance.")
+    print("Effective support: nodes where |atom| > SUPPORT_THRESHOLD · max|atom| (SUPPORT_THRESHOLD = 0.1). ")
+    print("This is a relative threshold, not the support in the strict sense (non-zero entries): ")
+    print("the atoms are not compactly supported. Compact support means non-zero nodes are within a bounded neighborhood of the center node. ")
+    print("Hop radius: the largest hop distance ")
+    print("from the center within the effective support.")
     print("============================================================")
 
     # At this point, we have the atoms for both the Twin Cities and Northeast nodes.
     # the atoms have been corrected.
     # Helper function to calculate the effective support of an atom
 
-    SUPPORT_THRESHOLD = 0.1  # Threshold for effective support
+    SUPPORT_THRESHOLD = p_support_threshold  # Threshold for effective support
     def effective_support(atom, threshold=SUPPORT_THRESHOLD):
         max_value = np.max(np.abs(atom))
 
@@ -699,7 +530,7 @@ def main():
         # Calculate the hop distances from the center node to all other nodes and store in NxN hops matrix
         hops = csgraph.shortest_path(G.W, directed=False, indices=c["node"], unweighted=True)
         c["hops"] = hops
-        c["support_thresholsd"] = SUPPORT_THRESHOLD
+        c["support_threshold"] = SUPPORT_THRESHOLD
         c["support"], c["support_size"], c["radius"] = [], [], []
         for j in range(n_filters):
             s = effective_support(c["atoms_x"][:, j], SUPPORT_THRESHOLD)
@@ -708,11 +539,11 @@ def main():
             c["radius"].append(int(hops[s].max()))
 
     # Print on table format
-    print(f"\n--Effective support and Radius for each atom center:")
+    print(f"\n--Effective support and Radius for each atom:")
     for c in centers:
         print(f"\n{c['label']}:")
         headers = ["Band",
-                   "Support (nodes)",
+                   "Effective Support (nodes)",
                    "Radius (hops)"
                    ]
         col_alignment = ("left",    # Band
@@ -761,6 +592,9 @@ def main():
         layout = 'constrained'
     )
 
+    # Define the title font size based on the number of filters
+    title_fontsize = max(6, min(10, 12 - 0.5 * n_filters))
+
     # 2.2 Create a grid specification for the subplots
     gs = fig.add_gridspec(
         n_atoms,
@@ -795,10 +629,21 @@ def main():
             ax.scatter(dist[k_max], a[k_max], s=40, facecolors='none', edgecolors='k')
 
             ax.axhline(0.0, color='grey', lw=0.5)
-            ax.axhline(0.1, color='grey', lw=0.5, ls='--')    # support threshold
-            ax.axhline(-0.1, color='grey', lw=0.5, ls='--')
+            ax.axhline(SUPPORT_THRESHOLD, color='grey', lw=0.5, ls='--')    # support threshold
+            ax.axhline(-SUPPORT_THRESHOLD, color='grey', lw=0.5, ls='--')
             filter_name = "Low-pass" if j == 0 else f"Wavelet {j}"
-            ax.set_title(f"{c['label']} - {filter_name}")
+            ax.set_title(f"{c['label']} - {filter_name}, raw max|atom|={np.max(np.abs(atom)):.5f}",
+                         fontsize=title_fontsize)
+            if r == 0:      # Include caption on top of upper support line only for the first row
+                ax.text(
+                    0.98, (SUPPORT_THRESHOLD + .015),
+                    "Effective support (10%)",
+                    transform=ax.get_yaxis_transform(),
+                    ha="right",
+                    va="bottom",
+                    fontsize=7,
+                    color="grey"
+                )
             if r == len(centers) - 1:
                 ax.set_xlabel("hop distance from node")
         axes[r][0].set_ylabel("atom / max|atom|")
@@ -877,12 +722,12 @@ def main():
                    "Max Node",
                    "Max Hops",
                    "Max Degree",
-                   "Center to Max",
+                   "Center / Max",
                    "Min Value",
                    "Min Node",
                    "Min Hops",
                    "Min Degree",
-                   "Min to Center"
+                   "Min / Center"
                    ]
         col_alignment = ("left",    # Band
                          "right",   # Center Value
@@ -932,7 +777,7 @@ def main():
     # Twin nodes comparison for center 101
     c101 = next(c for c in centers if c["node"] == 101)
     a = c101["atoms_x"]
-    print("\n--Symmetry check at 101 (atoms centred at 101, values at twins 96 and 115):")
+    print("\n--Symmetry check at 101 (atoms centered at 101, values at twins 96 and 115):")
 
     headers = ["Band",
                "atom(96)",
@@ -1089,25 +934,25 @@ def main():
 
     print("\n-- Neighborhood Analysis")
 
-    headers = ["Center",                # Atom center
+    headers = ["Atom",                  # Atom center
                "Degree",                # Atom center degree
                "Immediate Neighbors",   # Immediate neighbors and their degrees
                "Lower-Degree",          # Number of neighbors with lower degree
-               "Nearest Leaf",          # Distance to the nearest degree-1 node
+               "Nearest Dead-End",      # Distance to the nearest degree-1 node
                "Hop-2 Nodes"            # Nodes at exactly hop distance 2
                ]
-    col_alignment = ("left",    # Center
+    col_alignment = ("left",    # Atom
                      "right",   # Degree
                      "left",    # Immediate Neighbors
                      "right",   # Lower-Degree
-                     "right",   # Nearest Leaf
+                     "right",   # Nearest Dead-End
                      "left"     # Hop-2 Nodes
                      )
-    float_format = ("",  # Center
+    float_format = ("",  # Atom
                     "",  # Degree
                     "",  # Immediate Neighbors
                     "",  # Lower-Degree
-                    "",  # Nearest Leaf
+                    "",  # Nearest Dead-End
                     ""   # Hop-2 Nodes
                     )
 
@@ -1155,7 +1000,7 @@ def main():
     # ψ₉₆ − ψ₁₁₅ = gⱼ(1)
     # We will do this comparison for each filter for atoms centered at nodes 96 and 115
 
-    print(f"\n--Identity check for Node 96 and 115 difference by band (ψ₉₆ − ψ₁₁₅ = gⱼ(1)·(δ₉₆ − δ₁₁₅)):")
+    print(f"\n--Identity check for Node 96 and 115 difference by band: ψ₉₆ − ψ₁₁₅ = gⱼ(1)·(δ₉₆ − δ₁₁₅):")
 
     g_at_1 = wavelet_filter.evaluate(1.0)          # shape (n_filters,)
     atoms_x_values = {}
@@ -1257,6 +1102,10 @@ if __name__ == "__main__":
     p_lpfactor = wav["lpfactor"]
     p_normalize = wav["normalize"]
 
+    # Atom analysis
+    atom = cfg["atom_analysis"]
+    p_support_threshold = float(atom["support_threshold"])
+
     # Random signal & Coordinates
     p_smooth_signal = cfg["random_signal"]["smooth_signal"]
     p_upper_limit_random_signal = cfg["random_signal"]["upper_limit_random_signal"]
@@ -1268,7 +1117,7 @@ if __name__ == "__main__":
     # 0. Initialize reporting
     # ---------------------------------------------
 
-    report = HTMLReport(title="Spectral Case Experiment Check_1_1, Step_2")
+    report = HTMLReport(title="Spectral Case Experiment Check_1_1, Step_2: Wavelet bank and atoms")
 
     console_output = StringIO()
 

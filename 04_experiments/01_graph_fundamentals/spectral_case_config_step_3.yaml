@@ -1,0 +1,100 @@
+# Graph Initialization Settings
+graph:
+  name: Minnesota
+  normalized: True  # Use Normalized Laplacian for spectral analysis
+
+# Spectral Analysis & Diagnostics
+spectral:
+  tolerance: 1.0e-8
+  residual: 1.0e-12                         # residual tolerance for eigenvalue computation
+  pct_saturation: 98                        # percentile used to clip the color scale
+  analyze_spectrum_symmetry: True
+  meaningful_magnitude_threshold: 1.0e-3
+  analyze_lambda_1_multiplicity: True
+  multiplicity_tolerance: 1.0e-8
+  analyze_degree_distribution: True
+
+# Wavelet Filter Bank Parameters
+wavelet:
+  type: MexicanHat
+  Nf: 6
+  lpfactor: 20
+  normalize: False
+
+# Atom Analysis Parameters
+atom_config:
+  support_threshold: 0.1    # Threshold for effective support calculation (relative to max|atom|)
+
+# Random Signal Generation
+signal:
+  type: constant          # Type of signal to generate: 'constant', 'smooth', or 'events'
+  random_seed: 42         # Seed for reproducibility of the random signal
+  upper_limit_random_signal: 0.3  # either for constant signal, or random signal with values in [0, 0.3]
+
+# Geographic Reference Coordinates [Longitude, Latitude]
+atom_centers:
+  - node: 1435
+    region: twin_cities
+    degree: 1
+    role: dead-end
+
+  - node: 96
+    region: northeast
+    degree: 1
+    role: dead-end
+
+  - node: 1447
+    region: twin_cities
+    degree: 4
+    role: junction
+
+  - node: 101
+    region: northeast
+    degree: 3
+    role: junction
+
+  - node: 1043
+    region: twin_cities
+    degree: 2
+    role: isolated
+
+  - node: 345
+    region: northeast
+    degree: 2
+    role: isolated
+
+  - node: 977
+    region: twin_cities
+    degree: 2
+    role: chain
+
+  - node: 156
+    region: northeast
+    degree: 2
+    role: chain
+
+  - node: 1415            # junction node that is not linked to dead-ends, or degree-2 nodes
+    region: twin_cities
+    degree: 3
+    role: junction
+
+  - node: 189             # junction node that is not linked to dead-ends, or degree-2 nodes
+    region: northeast
+    degree: 3
+    role: junction
+
+  - node: 1224            # junction node that is not linked to dead-ends, or degree-2 nodes
+    region: twin_cities
+    degree: 4
+    role: junction
+
+  - node: 190             # junction node that is not linked to dead-ends, or degree-2 nodes
+    region: northeast
+    degree: 4
+    role: junction
+
+  - node: 115            # the other twin node of the dead-end node 96, which is a degree-1 node
+    region: northeast
+    degree: 1
+    role: dead-end
+
