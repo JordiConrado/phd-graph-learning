@@ -27,3 +27,5 @@ htmlcov/
 
 # temporary files
 04_experiments/01_graph_fundamentals/reports/*
+04_experiments/01_graph_fundamentals/*old*
+04_experiments/01_graph_fundamentals/*OLD*
