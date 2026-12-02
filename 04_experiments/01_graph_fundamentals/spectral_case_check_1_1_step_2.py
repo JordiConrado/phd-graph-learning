@@ -1,3 +1,41 @@
+"""Analyze a PyGSP wavelet filter bank and representative vertex-domain atoms.
+
+This experiment is step 2 of the spectral case check. It loads
+``spectral_case_config.yaml``, constructs the configured graph and Laplacian,
+creates a Mexican-hat or other PyGSP wavelet filter bank, and evaluates:
+
+* spectral filter responses and frame bounds;
+* wavelet atoms centred at the configured graph nodes;
+* effective support and graph-hop radius;
+* radial decay profiles;
+* zero-sum properties;
+* neighborhood structure and twin-node behavior.
+
+Run this file from ``04_experiments/01_graph_fundamentals`` so that the relative
+YAML configuration and report paths resolve correctly. Matplotlib figures are
+added to an HTML report named ``check_1_1_step_2_<timestamp>.html`` under
+``04_experiments/01_graph_fundamentals/reports``.
+
+Configuration
+-------------
+The script reads the following settings from ``spectral_case_config.yaml``:
+
+* ``graph``: graph class and Laplacian type;
+* ``spectral_analysis``: Laplacian and eigenvalue settings;
+* ``wavelet_analysis``: wavelet class, filter count, low-pass factor, and
+  normalization mode;
+* ``atom_analysis.support_threshold``: relative magnitude threshold used to
+  measure effective atom support;
+* ``atom_centers``: graph nodes and metadata used as wavelet atom centers.
+
+Outputs
+-------
+The script writes tabulated console diagnostics, displays Matplotlib figures,
+mirrors console output to ``sys.stdout`` and an HTML report buffer, and saves
+the completed HTML report. It requires a working PyGSP graph, SciPy, SymPy,
+Matplotlib, YAML, and Tabulate installation.
+"""
+
 import sys
 import numpy as np
 import matplotlib
@@ -25,6 +63,13 @@ from tabulate import tabulate
 
 
 def main():
+    """Run the wavelet-bank and atom analyses for the configured graph.
+
+    The function is initialized from module-level ``cfg`` and ``p_*`` variables
+    populated in ``if __name__ == "__main__"``. It constructs the graph and
+    Laplacian, creates the selected filter bank, adds plots to the module-level
+    ``report``, and prints the intermediate and final diagnostics.
+    """
     # 1. Generate a clean, readable timestamp
     run_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -354,6 +399,20 @@ def main():
     # 0. Select two nodes from Minnesota graph. Node 1 in the twin cities area, and node 2 in the northeast tail of the graph
     # Not used at the moment, but could be used to find the nearest node to a given coordinate
     def nearest_node(G, target):
+        """Find the graph node whose coordinates are closest to a target.
+
+        Parameters
+        ----------
+        G : pygsp.graphs.Graph
+            Graph whose coordinates are searched.
+        target : array-like
+            Two-dimensional target coordinate.
+
+        Returns
+        -------
+        tuple
+            The closest node index, its coordinate, and Euclidean distance.
+        """
         distances = np.linalg.norm(G.coords - target, axis=1)
         node = np.argmin(distances)
         return node, G.coords[node], distances[node]
@@ -517,6 +576,11 @@ def main():
 
     SUPPORT_THRESHOLD = p_support_threshold  # Threshold for effective support
     def effective_support(atom, threshold=SUPPORT_THRESHOLD):
+        """Return vertex indices whose absolute atom value is above a threshold.
+
+        The threshold is expressed relative to the atom's maximum absolute
+        value, so this identifies effective rather than strict compact support.
+        """
         max_value = np.max(np.abs(atom))
 
         support = np.where(
@@ -824,6 +888,21 @@ def main():
     g_at_0 = wavelet_filter.evaluate(0.0)  # shape (n_filters,)
 
     def zero_sum_check(atoms, degrees, node):
+        """Print weighted-sum checks for one atom center and every filter band.
+
+        For a normalized Laplacian, degree-weighted atom sums are compared with
+        ``g(0) * degree(center)``. Combinatorial-Laplacian conventions produce
+        the corresponding unweighted sum relationship.
+
+        Parameters
+        ----------
+        atoms : numpy.ndarray
+            Atom values at all vertices, with filters in the final dimension.
+        degrees : numpy.ndarray
+            Degree of each graph vertex.
+        node : int
+            Index of the atom center.
+        """
 
         headers = ["Band",
                    "Weighted Sum",

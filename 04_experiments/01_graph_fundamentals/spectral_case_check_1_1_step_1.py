@@ -1,3 +1,33 @@
+"""Diagnose the graph structure and Laplacian spectrum of the Minnesota graph.
+
+This experiment loads ``spectral_case_config.yaml``, builds the configured
+PyGSP graph, and computes the Laplacian Fourier basis. It reports basic graph
+properties, selected eigenpairs, spectrum symmetry, degree distributions, and
+degree-two node structure.
+
+Run this file from ``04_experiments/01_graph_fundamentals`` so the relative
+YAML configuration path resolves correctly. Console diagnostics are captured
+and written to a timestamped HTML report under ``reports``.
+
+Configuration
+--------------
+``spectral_case_config.yaml`` controls the Laplacian type and optional
+diagnostic sections:
+
+* ``graph.graph_name``: PyGSP graph class to construct.
+* ``graph.normalized_graph``: choose normalized or combinatorial Laplacian.
+* ``spectral_analysis.tolerance``: cutoff for non-zero eigenvalues.
+* ``spectral_analysis.residual``: residual tolerance for eigenvector checks.
+* ``spectral_analysis.pct_saturation``: percentile used for colour limits.
+* The ``analyze_*`` flags: enable or disable individual diagnostic sections.
+
+Outputs
+-------
+The script prints the experiment configuration and diagnostics, displays
+Matplotlib figures, and writes
+``check_1_1_step_1_<timestamp>.html`` in the ``reports`` directory.
+"""
+
 import numpy as np
 import matplotlib.pyplot as plt
 import pygsp.utils
@@ -16,7 +46,30 @@ from reporting import HTMLReport
 
 
 def plot_signed(G, signal, limit, title, ax, vertex_size=12, cmap="RdBu_r"):
-    """Plot a signed graph signal with symmetric colour limits ±limit and a diverging colormap."""
+    """Plot a graph signal with symmetric signed colour limits.
+
+    Parameters
+    ----------
+    G : pygsp.graphs.Graph
+        Graph used to position and draw vertices.
+    signal : numpy.ndarray
+        Scalar value associated with each vertex.
+    limit : float
+        Absolute colour limit; the displayed range is ``[-limit, limit]``.
+    title : str
+        Figure title.
+    ax : matplotlib.axes.Axes
+        Axes on which to draw the graph.
+    vertex_size : float, optional
+        Marker size for graph vertices.
+    cmap : str, optional
+        Diverging Matplotlib colormap.
+
+    Returns
+    -------
+    matplotlib.collections.PathCollection
+        The collection containing the vertex scatter markers.
+    """
     G.plot(signal, limits=(-limit, limit), colorbar=True, title=title,
            vertex_size=vertex_size, ax=ax)
     scatter = next(c for c in ax.collections if isinstance(c, PathCollection))
@@ -25,6 +78,11 @@ def plot_signed(G, signal, limit, title, ax, vertex_size=12, cmap="RdBu_r"):
     return scatter
 
 def main():
+    """Run the configured graph and spectral diagnostics.
+
+    This function relies on module-level configuration variables and a global
+    ``report`` object initialized in ``if __name__ == "__main__"``.
+    """
     # 1. Generate a clean, readable timestamp
     run_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
