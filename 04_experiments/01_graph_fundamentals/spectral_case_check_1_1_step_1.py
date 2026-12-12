@@ -1,6 +1,6 @@
 """Diagnose the graph structure and Laplacian spectrum of the Minnesota graph.
 
-This experiment loads ``spectral_case_config.yaml``, builds the configured
+This experiment loads ``spectral_case_config_step_1_2.yaml``, builds the configured
 PyGSP graph, and computes the Laplacian Fourier basis. It reports basic graph
 properties, selected eigenpairs, spectrum symmetry, degree distributions, and
 degree-two node structure.
@@ -11,7 +11,7 @@ and written to a timestamped HTML report under ``reports``.
 
 Configuration
 --------------
-``spectral_case_config.yaml`` controls the Laplacian type and optional
+``spectral_case_config_step_1_2.yaml`` controls the Laplacian type and optional
 diagnostic sections:
 
 * ``graph.graph_name``: PyGSP graph class to construct.
@@ -33,7 +33,7 @@ import matplotlib.pyplot as plt
 import pygsp.utils
 import yaml
 import pprint
-import my_tools
+import general_functions
 
 from pygsp import graphs, filters, plotting, utils
 from pathlib import Path
@@ -41,6 +41,8 @@ from io import StringIO
 from contextlib import redirect_stdout
 from datetime import datetime
 from matplotlib.collections import PathCollection
+from matplotlib.markers import MarkerStyle
+from scipy import sparse
 from scipy.sparse.csgraph import connected_components
 from reporting import HTMLReport
 
@@ -170,7 +172,7 @@ def main():
     # obtain min eigenvalue and its corresponding eigenvector
     min_eigenvalue = np.min(eigenvalues)
     min_eigenvector = eigenvectors[:, np.argmin(eigenvalues)]
-    print(f"\n  Min eigenvalue: {my_tools.smart_float_format(min_eigenvalue)}")
+    print(f"\n  Min eigenvalue: {general_functions.smart_float_format(min_eigenvalue)}")
     print(f"  zero-eigenvector:\n", min_eigenvector)
 
     # Check if min_eigenvector is constant within numerical tolerance
@@ -198,7 +200,7 @@ def main():
     max_eigenvalue = np.max(eigenvalues)
     index_max_eigenvalue = np.argmax(eigenvalues)
     max_eigenvector = eigenvectors[:, index_max_eigenvalue]
-    print(f"\n  Max eigenvalue: {my_tools.smart_float_format(max_eigenvalue)}")
+    print(f"\n  Max eigenvalue: {general_functions.smart_float_format(max_eigenvalue)}")
     print(f"  Max eigenvector:\n", max_eigenvector)
 
     # obtain smallest non-zero eigenvalue and its corresponding eigenvector
@@ -211,7 +213,7 @@ def main():
     limit_pct_u_2 = np.percentile(abs_u_2, p_pct_saturation)
     ratio_u_2 = max_abs_u_2 / limit_pct_u_2
 
-    print(f"\n  λ₂ (lambda_2) = {my_tools.smart_float_format(lambda_2)} at index {k}")
+    print(f"\n  λ₂ (lambda_2) = {general_functions.smart_float_format(lambda_2)} at index {k}")
     print(f"  Corresponding eigenvector u₂ (u_2):", u_2)
 
     # check np.linalg.norm(G.L @ u_2 - lambda_2 * u_2) is smaller than a tolerance parameter p_residual
@@ -221,19 +223,19 @@ def main():
     else:
         print(f"  Warning: u₂ is not an eigenvector for λ₂ within the tolerance {residual:.2e}.")
 
-    print("  Residual of the eigenvalue equation for λ₂:", my_tools.smart_float_format(residual))
+    print("  Residual of the eigenvalue equation for λ₂:", general_functions.smart_float_format(residual))
 
     # Check orthogonality abs(u_2 @ eigenvectors[:, 0]) < 1e-12
     orthogonality_check = abs(u_2 @ eigenvectors[:, 0])
     if orthogonality_check < 1e-12:
-        print(f"  u₂ is orthogonal to the first eigenvector within the tolerance {my_tools.smart_float_format(orthogonality_check)}.")
+        print(f"  u₂ is orthogonal to the first eigenvector within the tolerance {general_functions.smart_float_format(orthogonality_check)}.")
     else:
-        print(f"  u₂ is not orthogonal to the first eigenvector within the tolerance {my_tools.smart_float_format(orthogonality_check)}.")
-    print("  Orthogonality check value:", my_tools.smart_float_format(orthogonality_check))
+        print(f"  u₂ is not orthogonal to the first eigenvector within the tolerance {general_functions.smart_float_format(orthogonality_check)}.")
+    print("  Orthogonality check value:", general_functions.smart_float_format(orthogonality_check))
 
     # Plot second-smallest eigenvector
-    fig, axes =  G.plot(u_2, title=f"Smallest non-zero eigenvector (Fiedler vector) (λ = {my_tools.smart_float_format(lambda_2)})", vertex_size=12)
-    report.add_figure(fig,f"Step 02 -- Smallest non-zero eigenvector (Fiedler vector) (λ = {my_tools.smart_float_format(lambda_2)})")
+    fig, axes =  G.plot(u_2, title=f"Smallest non-zero eigenvector (Fiedler vector) (λ = {general_functions.smart_float_format(lambda_2)})", vertex_size=12)
+    report.add_figure(fig,f"Step 02 -- Smallest non-zero eigenvector (Fiedler vector) (λ = {general_functions.smart_float_format(lambda_2)})")
     plt.show()
 
     # Plot highest eigenvector
@@ -248,29 +250,29 @@ def main():
     ratio = max_abs / limit_pct
 
     print("\n--Largest eigenvector analysis:")
-    print(f"  max|u| = {my_tools.smart_float_format(max_abs)}")
+    print(f"  max|u| = {general_functions.smart_float_format(max_abs)}")
     print(f"  Number of nodes with |u| > 0.1 max: {np.sum(abs_u > 0.1 * max_abs)}")
     print(f"  Number of nodes with |u| > 0.01 max: {np.sum(abs_u > 0.01 * max_abs)}")
-    print(f"  {p_pct_saturation}th percentile of |u| = {my_tools.smart_float_format(limit_pct)}; {n_saturated} nodes saturated")
-    print(f"  max|u| / limit = {my_tools.smart_float_format(ratio)}")
-    print(f"  max/{p_pct_saturation}th percentile ratio = {my_tools.smart_float_format(ratio)} (should be > 1.0)")
+    print(f"  {p_pct_saturation}th percentile of |u| = {general_functions.smart_float_format(limit_pct)}; {n_saturated} nodes saturated")
+    print(f"  max|u| / limit = {general_functions.smart_float_format(ratio)}")
+    print(f"  max/{p_pct_saturation}th percentile ratio = {general_functions.smart_float_format(ratio)} (should be > 1.0)")
 
-    print(f"\n--Second eigenvector u₂ (λ₂ = {my_tools.smart_float_format(lambda_2)}):")
-    print(f"  max|u₂| = {my_tools.smart_float_format(max_abs_u_2)}")
+    print(f"\n--Second eigenvector u₂ (λ₂ = {general_functions.smart_float_format(lambda_2)}):")
+    print(f"  max|u₂| = {general_functions.smart_float_format(max_abs_u_2)}")
     print(f"  Number of nodes with |u₂| > 0.1 max|u₂|: {np.sum(abs_u_2 > 0.1 * max_abs_u_2)}")
     print(f"  Number of nodes with |u₂| > 0.01 max|u₂|: {np.sum(abs_u_2 > 0.01 * max_abs_u_2)}")
-    print(f"  max|u₂| / limit = {my_tools.smart_float_format(ratio_u_2)}")
-    print(f"  max/{p_pct_saturation}th percentile ratio for u₂ = {my_tools.smart_float_format(ratio_u_2)} (should be > 1.0)")
+    print(f"  max|u₂| / limit = {general_functions.smart_float_format(ratio_u_2)}")
+    print(f"  max/{p_pct_saturation}th percentile ratio for u₂ = {general_functions.smart_float_format(ratio_u_2)} (should be > 1.0)")
 
     fig, axes = plt.subplots(1, 2, figsize=(16, 7))
     plot_signed(G, u, max_abs,
-                f"Largest eigenvector (λ = {my_tools.smart_float_format(max_eigenvalue)})\n"
-                f"limits ±max|u| = ±{my_tools.smart_float_format(max_abs)} (core)", axes[0])
+                f"Largest eigenvector (λ = {general_functions.smart_float_format(max_eigenvalue)})\n"
+                f"limits ±max|u| = ±{general_functions.smart_float_format(max_abs)} (core)", axes[0])
     plot_signed(G, u, limit_pct,
-                f"Same eigenvector\nlimits ±{p_pct_saturation}th percentile of |u| = ±{my_tools.smart_float_format(limit_pct)} "
-                f"(tail; {n_saturated} nodes saturated, max|u|/limit = {my_tools.smart_float_format(ratio)})", axes[1])
+                f"Same eigenvector\nlimits ±{p_pct_saturation}th percentile of |u| = ±{general_functions.smart_float_format(limit_pct)} "
+                f"(tail; {n_saturated} nodes saturated, max|u|/limit = {general_functions.smart_float_format(ratio)})", axes[1])
     fig.tight_layout()
-    report.add_figure(fig, f"Step 02 -- Largest eigenvector (λ = {my_tools.smart_float_format(max_eigenvalue)}): core and tail")
+    report.add_figure(fig, f"Step 02 -- Largest eigenvector (λ = {general_functions.smart_float_format(max_eigenvalue)}): core and tail")
     plt.show()
 
     # ---------------------------------------------
@@ -289,8 +291,8 @@ def main():
         # find the maximum and mean of the difference array
         max_difference = np.max(difference_array)
         mean_difference = np.mean(difference_array)
-        print("  Maximum symmetry difference:", my_tools.smart_float_format(max_difference))
-        print("  Mean symmetry difference:", my_tools.smart_float_format(mean_difference))
+        print("  Maximum symmetry difference:", general_functions.smart_float_format(max_difference))
+        print("  Mean symmetry difference:", general_functions.smart_float_format(mean_difference))
 
         # measure how many nodes carry meaningful magnitude
         meaningful_magnitude = np.sum(np.abs(eigenvectors[:, 0]) > p_meaningful_magnitude_threshold)
@@ -301,10 +303,10 @@ def main():
 
         # measure energy localization, wiht energy conentration in top components
         energy_concentration = np.sum(np.abs(eigenvectors[:, 0])**2)
-        print("  Energy concentration of the first eigenvector:", my_tools.smart_float_format(energy_concentration))
+        print("  Energy concentration of the first eigenvector:", general_functions.smart_float_format(energy_concentration))
         # compare with second smallest eigenvector
         energy_concentration_u2 = np.sum(np.abs(u_2)**2)
-        print("  Energy concentration of the second smallest eigenvector:", my_tools.smart_float_format(energy_concentration_u2))
+        print("  Energy concentration of the second smallest eigenvector:", general_functions.smart_float_format(energy_concentration_u2))
 
         # Get the top 20 nodes energy contribution to total signal energy
         # With this value we want to understand if the top of the spectrumis spread over the whole graph
@@ -312,13 +314,13 @@ def main():
         per_node_energy = np.sort(abs_u**2)[::-1]
         top20 = per_node_energy[:20].sum()
         total_energy = per_node_energy.sum()
-        print("  Top 20 nodes energy fraction:", my_tools.smart_float_format(top20 / total_energy * 100), "%")
+        print("  Top 20 nodes energy fraction:", general_functions.smart_float_format(top20 / total_energy * 100), "%")
 
         # obtain same top 20 for the second smallest eigenvector
         per_node_energy_u2 = np.sort(abs_u_2**2)[::-1]
         top20_u2 = per_node_energy_u2[:20].sum()
         total_energy_u2 = per_node_energy_u2.sum()
-        print("  Top 20 nodes energy fraction for second smallest eigenvector:", my_tools.smart_float_format(top20_u2 / total_energy_u2 * 100), "%")
+        print("  Top 20 nodes energy fraction for second smallest eigenvector:", general_functions.smart_float_format(top20_u2 / total_energy_u2 * 100), "%")
 
         # plot the eigenvalues histogram
         plt.figure(figsize=(10, 6))
@@ -392,8 +394,8 @@ def main():
 
         print(f"  Min component size: {min_size}")
         print(f"  Max component size: {max_size}")
-        print(f"  Average component size: {my_tools.smart_float_format(avg_size)}")
-        print(f"  Median component size: {my_tools.smart_float_format(med_size)}")
+        print(f"  Average component size: {general_functions.smart_float_format(avg_size)}")
+        print(f"  Median component size: {general_functions.smart_float_format(med_size)}")
 
         # Compute number of isolated degree-2 nodes
         # Meaining both of their neighbors have degree different from 2
@@ -419,16 +421,119 @@ def main():
         print("SKIP STEP 05 - Graph Analysis: Distribution of node degrees:")
         print("============================================================")
 
+
+    # ---------------------------------------------
+    # 06. Graph Analysis: Zero-crossing eigenvectors and their relation to graph structure
+    # ---------------------------------------------
+    print("\n============================================================")
+    print("STEP 06 - Graph Analysis: Zero-crossing eigenvectors and their relation to graph structure")
+    print("============================================================")
+
+    # for each eigenvector, count the number of zero-crossings
+    zero_crossings = []
+    tol_lambda = 1e-8  # Define a small tolerance for repeated eigenvalues
+    tol_vec = 1e-8  # Define a small tolerance for zero-crossing detection
+    repeated_mask = np.zeros(G.N, dtype=bool)
+
+    # Get the upper triangular adjacency matrix to avoid counting
+    # each undirected edge twice
+    adjacency_upper = sparse.triu(G.W, k=1).tocoo()
+
+    for i in range(G.N):
+        # Check if the eigenvalue is repeated (within tolerance)
+        eigenvalues_matches = np.isclose(G.e, G.e[i], atol=tol_lambda, rtol=0)
+        if np.count_nonzero(eigenvalues_matches) > 1:
+            repeated_mask[i] = True
+
+        # Obtain number of zero-crossings for the current eigenvector
+        eigenvector = G.U[:, i]
+
+        # Get eigenvector values at both endpoints of every edge
+        source_values = eigenvector[adjacency_upper.row]
+        target_values = eigenvector[adjacency_upper.col]
+
+        # Count edges connecting nodes with opposite signs
+        both_nonzero = (np.abs(source_values) > tol_vec) & (np.abs(target_values) > tol_vec)
+        num_zero_crossings = np.count_nonzero((
+            source_values * target_values < 0) & both_nonzero
+        )
+
+        zero_crossings.append(num_zero_crossings)
+
+    zero_crossings = np.asarray(zero_crossings)
+
+    # Plot zero-crossings vs eigenvalue index
+    fig, ax = plt.subplots(figsize=(10, 5))
+    empty_circle = MarkerStyle('o', fillstyle='none')
+
+    # Sanity check: number of edges in the upper triangular adjacency matrix should equal G.n_edges
+    assert G.n_edges == len(adjacency_upper.row)
+
+    # Eigenvalues with multiplicity = 1
+    ax.scatter(
+        G.e[~repeated_mask],        # eigenvalues
+        zero_crossings[~repeated_mask] / G.n_edges,
+        s=15,
+        color='red',
+        marker=empty_circle,
+        alpha=0.7,
+        label = 'Eigenvalues with multiplicity = 1'
+    )
+
+    # Eigenvalues with multiplicity > 1
+    ax.scatter(
+        G.e[repeated_mask],        # eigenvalues
+        zero_crossings[repeated_mask] / G.n_edges,
+        s=15,
+        color='blue',
+        marker=empty_circle,
+        alpha=0.7,
+        label = 'Eigenvalues with multiplicity > 1'
+    )
+
+    ax.set_title('Zero-crossings of Eigenvectors vs Eigenvalue')
+    ax.set_xlabel('Eigenvalue λ')
+    ax.set_ylabel('Zero-crossings / number of edges')
+    ax.set_xlim(left=0)
+    ax.set_ylim(bottom=0, top=np.max(zero_crossings / G.n_edges) * 1.1)
+    ax.legend(loc='upper left')
+
+    report.add_figure(
+        plt.gcf(),
+        f"Step 06 -- Zero-crossings of Eigenvectors "
+    )
+
+    plt.show()
+
+    # Print repeated eigenvalues and their multiplicities
+    groups, i = [], 0
+    while i < G.N:
+        j = i
+        while j + 1 < G.N and np.isclose(G.e[j + 1], G.e[i], atol=tol_lambda, rtol=0):
+            j += 1
+        if j > i:
+            groups.append((i, j))
+        i = j + 1
+
+    print(f"\n---Repeated eigenvalues: {len(groups)} groups, {repeated_mask.sum()} eigenvectors")
+    for i, j in groups:
+        block = G.U[:, i:j + 1]
+        support = np.flatnonzero(np.abs(block).max(axis=1) > tol_vec)
+        deg, cnt = np.unique(G.d[support], return_counts=True)
+        print(f"  λ = {G.e[i]:.5f}  mult = {j - i + 1}  "
+              f"  crossings = {zero_crossings[i:j + 1].tolist()}  "
+              f"  support = {support.size} nodes, degrees {dict(zip(deg.tolist(), cnt.tolist()))}")
+
 if __name__ == "__main__":
 
     # Set display formatting
-    my_tools.setup_numpy_formatting()
+    general_functions.setup_numpy_formatting()
 
     # ---------------------------------------------
     # Load external configuration file
     # ---------------------------------------------
     # 1. Load configuration from YAML file
-    with open("spectral_case_config.yaml", "r") as file:
+    with open("spectral_case_check_1_1_config.yaml", "r") as file:
         cfg = yaml.safe_load(file)
 
     # 2. Print the loaded configuration
@@ -439,11 +544,11 @@ if __name__ == "__main__":
 
     # 3. Extract parameters from the configuration
     # Graph
-    p_graph_name = cfg["graph"]["graph_name"]
-    p_normalized_graph = cfg["graph"]["normalized_graph"]
+    p_graph_name = cfg["graph"]["name"]
+    p_normalized_graph = cfg["graph"]["normalized"]
 
     # Spectral analysis
-    spec = cfg["spectral_analysis"]
+    spec = cfg["spectral"]
     p_tolerance = float(spec["tolerance"])
     p_residual = float(spec["residual"])
     p_pct_saturation = spec["pct_saturation"]
@@ -454,17 +559,26 @@ if __name__ == "__main__":
     p_analyze_degree_distribution = spec["analyze_degree_distribution"]
 
     # Wavelet analysis
-    wav = cfg["wavelet_analysis"]
-    p_wavelet_type = wav["wavelet_type"]
+    wav = cfg["wavelet"]
+    p_wavelet_type = wav["type"]
     p_Nf = wav["Nf"]
     p_lpfactor = wav["lpfactor"]
     p_normalize = wav["normalize"]
 
-    # Random signal & Coordinates
-    p_smooth_signal = cfg["random_signal"]["smooth_signal"]
-    p_upper_limit_random_signal = cfg["random_signal"]["upper_limit_random_signal"]
-    p_twin_cities = tuple(cfg["coordinates"]["twin_cities"])
-    p_northeast_tip = tuple(cfg["coordinates"]["northeast_tip"])
+    # Atom analysis
+    atom = cfg["atom_config"]
+    support_threshold = atom["support_threshold"]
+
+    # Signal
+    sig = cfg["signal"]
+    p_signal_type = sig["type"]
+    p_random_seed = sig["random_seed"]
+    p_smooth_signal = sig["smooth_signal"]
+    p_upper_limit_random_signal = sig["upper_limit_random_signal"]
+
+    # Coordinates of specific atoms for analysis
+    p_twin_cities = [-93.2650, 44.9778] # coordinates of the Twin Cities atom
+    p_northeast_tip = [-89.553, 49.001] # coordinates of the northeast tip atom
 
     # ---------------------------------------------
     # 0. Initialize reporting
@@ -481,7 +595,7 @@ if __name__ == "__main__":
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
-    report_path = report_dir / f"check_1_1_step_1_{timestamp}.html"
+    report_path = report_dir / f"spectral_case_check_1_1_step_1_{timestamp}.html"
 
     report.save(report_path)
 
