@@ -27,10 +27,21 @@ atom_config:
 
 # Random Signal Generation
 signal:
-  type: constant #background #constant          # Type of signal to generate: 'constant', 'background', or 'events'
+  type: background #background #constant          # Type of signal to generate: 'constant', 'background', or 'events'
   random_seed: 42         # Seed for reproducibility of the random signal
   smooth_signal: True    # If True, generate a smooth signal by filtering with a low-pass filter
   upper_limit_random_signal: 0.3  # either for constant signal, or random signal with values in [0, 0.3]
+
+events:
+  type: two_node              # single_node       # Type of event to generate: 'single_node', 'two_node'
+  repeat: all_centers         # Create event type for all atom centers defined in the configuration file
+  value: 1.0                  # Value of the event to be added to the signal. With 1.0, we will add (1-background:signal) to the signal at the event node(s).
+  value_type: absolute        # Type of value to be added to the signal: 'absolute' or 'relative'
+  pairs_selection: random     # Selection of node pairs for two_node events: 'random' or 'closest'
+  pair_hops_min: 2            # Minimum hop distance for selecting node pairs for two_node events. Only used if pairs_selection is 'closest'.
+  pair_hops_max: 10           # Maximum hop distance for selecting node pairs for two_node events. Only used if pairs_selection is 'closest'.
+  tie_tolerance: 1.0e-12      # Tolerance for tie-breaking when selecting closest node pairs for two_node events or similar
+  pairs_seed: 42              # Seed for reproducibility of the random selection of node pairs for two_node events
 
 # Geographic Reference Coordinates [Longitude, Latitude]
 atom_centers:
