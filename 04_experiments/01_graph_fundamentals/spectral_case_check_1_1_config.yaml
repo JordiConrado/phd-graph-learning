@@ -33,14 +33,17 @@ signal:
   upper_limit_random_signal: 0.3  # either for constant signal, or random signal with values in [0, 0.3]
 
 events:
-  type: two_node              # single_node       # Type of event to generate: 'single_node', 'two_node'
-  repeat: all_centers         # Create event type for all atom centers defined in the configuration file
+  type: single_node           # Type of event to generate: 'single_node', 'two_node'
+  locations: atom_centers     # Locations of events: 'atom_centers' or 'random_per_degree'
+  degrees: [1, 2, 3, 4]       # Degree classes for 'random_per_degree'
+  per_degree: 25              # Number of nodes per degree class for 'random_per_degree'
+  location_seed: 7            # Seed for reproducibility of the random selection of event locations for 'random_per_degree'
   value: 1.0                  # Value of the event to be added to the signal. With 1.0, we will add (1-background:signal) to the signal at the event node(s).
   value_type: absolute        # Type of value to be added to the signal: 'absolute' or 'relative'
   pairs_selection: random     # Selection of node pairs for two_node events: 'random' or 'closest'
-  pair_hops_min: 2            # Minimum hop distance for selecting node pairs for two_node events. Only used if pairs_selection is 'closest'.
-  pair_hops_max: 10           # Maximum hop distance for selecting node pairs for two_node events. Only used if pairs_selection is 'closest'.
-  tie_tolerance: 1.0e-12      # Tolerance for tie-breaking when selecting closest node pairs for two_node events or similar
+  pair_hops_min: 2            # Minimum hop distance for selecting node pairs for two_node events.
+  pair_hops_max: 10           # Maximum hop distance for selecting node pairs for two_node events.
+  tie_tolerance: 1.0e-12      # Tolerance for tie-breaking win ranking tolerance
   pairs_seed: 42              # Seed for reproducibility of the random selection of node pairs for two_node events
 
 # Geographic Reference Coordinates [Longitude, Latitude]

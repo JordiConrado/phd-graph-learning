@@ -160,3 +160,9 @@ def load_config(config_path):
     ))
 
     return config
+
+
+def log(message, silent=False):
+    """Log a message to the console """
+    if not silent:
+        print(message)

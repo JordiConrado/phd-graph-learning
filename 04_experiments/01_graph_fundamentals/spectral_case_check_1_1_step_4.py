@@ -176,14 +176,18 @@ def run_experiment(report):
 
     if event_type == "single_node":
 
+        # get the event nodes where events will happen from yaml file
+        event_nodes = config.atom_center_nodes
+
         # Compute the event signal and filtered output for each atom center
-        (rows, output_rows, rank_rows,top_rows,
+        (dev_rows, output_rows, rank_rows,top_rows,
          background_rows,
          event_rows,
          increase_rows, ratio_rows, neighbors_ratio_rows,
          ) = ev_f.single_node_event(
             G,
             config,
+            event_nodes,
             background_x,
             wavelet_filter,
             background_filtered_x,
@@ -199,7 +203,7 @@ def run_experiment(report):
         # Print summary of the single node events
         print(f"\n--Summary of single node events:")
         print(f"\n--Check - Max over all nodes of |change − jump·atom| per band (expect round-off), (change=event_filtered_x − background_filtered_x):")
-        print(tabulate(rows, headers=headers, tablefmt="github", floatfmt=float_format))
+        print(tabulate(dev_rows, headers=headers, tablefmt="github", floatfmt=float_format))
         print(f"\n--Event signal output at the event location by band:")
         print(tabulate(output_rows, headers=["Event node"] + bands, tablefmt="github", floatfmt=".5f"))
         print(f"\n--Rank of the event node in the output signal by band:")
@@ -226,70 +230,23 @@ def run_experiment(report):
 
     elif event_type == "two_node":
 
-        # Build pairs of nodes from the atom centers
-        eligible_pairs, selected_pairs, dropped_pairs, distances = ev_f.select_pairs(G, config)
-        center_nodes = config.atom_center_nodes  # shape (N,) list of node IDs from the atom centers
+        # Compute the event signal and filtered output for each atom center
+        (eligible_pairs, selected_pairs, dropped_pairs,
+         center_nodes, distances,
+         dev_rows, identified_rows, output_rows,
+         rank_rows,top_node_rows) = ev_f.two_node_event(
+                G,
+                config,
+                background_x,
+                wavelet_filter,
+                background_filtered_x,
+                report)
 
         bands = ["Low-pass"] + [f"W{j}" for j in range(1, config.wavelet.Nf)]
         headers = ["Event Pair", "Original Signal Value", "Event Value", "Jump"] + \
                   [f"{b}" for b in bands]
         col_alignment = ("left", "left", "left", "right") + ("right",) * config.wavelet.Nf
-        float_format = ("", ".4f", "", ".4f") + ("",) * config.wavelet.Nf
-        identified_rows, rank_rows, output_rows, top_node_rows = [], [], [], []
-
-        for node_u, node_v in selected_pairs:
-            identified_band = []
-            #center_node = center.node  # center_node is the node where the event will be added to the signal
-            #print(f"\n=== Adding event at atom center: {center_node}")
-            event_x = background_x.copy()  # we will use event_x as the background signal + events
-            b_u = background_x[node_u]  # initial background signal value at the center node, before adding the event
-            b_v = background_x[node_v]  # initial background signal value at the center node, before adding the event
-
-            if config.events.value_type == "absolute":
-                event_x[node_u] = config.events.value  # replace center node with the event value, which is absolute
-                event_x[node_v] = config.events.value  # replace center node with the event value, which is absolute
-            elif config.events.value_type == "relative":
-                event_x[node_u] = b_u * (1 + config.events.value)
-                event_x[node_v] = b_v * (1 + config.events.value)
-            jump_u = event_x[node_u] - b_u  # jump from background to event value at the center node
-            jump_v = event_x[node_v] - b_v  # jump from background to event value at the center node
-
-            event_filtered_x = wv_f.wv_filter(G, wavelet_filter, event_x, asdict(config), report)  # event signal output
-            change = event_filtered_x - background_filtered_x  # The change between the event signal and the background signal, per band
-
-            hops_u = shortest_path(G.W, unweighted=True,
-                                 indices=node_u)  # shape (N,) array of shortest path distances from the center node to all other nodes in the graph
-            hops_v = shortest_path(G.W, unweighted=True,
-                                 indices=node_v)  # shape (N,) array of shortest path distances from the center node to all other nodes in the graph
-
-            output_row, rank_row, top_node_row = [f"{node_u} - {node_v}"], [f"{node_u} - {node_v}"], [f"{node_u} - {node_v}"]
-            for band in range(config.wavelet.Nf):  # Evaluate bands ability to detect the event and its location
-                atom_absolute_vals = np.abs(
-                    event_filtered_x[:, band])  # Absolute values of the event output signal for the band
-                rank_u = 1 + np.count_nonzero(
-                    atom_absolute_vals > atom_absolute_vals[
-                        node_u] + config.events.tie_tolerance)  # 1 = largest in the band
-                rank_v = 1 + np.count_nonzero(
-                    atom_absolute_vals > atom_absolute_vals[
-                        node_v] + config.events.tie_tolerance)  # 1 = largest in the band
-                identified = max(rank_u, rank_v) <= 2  # shape (Nf,)  # True if either node is ranked 1 or 2 in the band
-                identified_band.append("Yes" if identified else "No")
-
-                output_row.append(
-                    f"{event_filtered_x[node_u, band]:.5f} - {event_filtered_x[node_v, band]:.5f}")
-                rank_row.append(f"{rank_u} - {rank_v}")
-                top_node = int(np.argmax(atom_absolute_vals))  # Node with Maximum value in the band
-
-                top_dist_node_u = int(np.argmax(atom_absolute_vals[center_nodes]))  # Node with Maximum value in the band among the atom centers
-                top_dist_node_v = int(np.argmax(atom_absolute_vals[center_nodes]))  # Node
-                top_node_row.append("event node" if top_node in [node_u, node_v]
-                               else f"{top_node} ({int(hops_u[top_node])} - {int(hops_v[top_node])} hops)")
-
-            identified_rows.append([f"{node_u} - {node_v}", f"{b_u:.4f} - {b_v:.4f}", f"{event_x[node_u]} - {event_x[node_v]}",
-                         f"{jump_u:.4f} - {jump_v:.4f}", *identified_band])
-            output_rows.append(output_row)
-            rank_rows.append(rank_row)
-            top_node_rows.append(top_node_row)
+        float_format = ("",) + (".2e",) * config.wavelet.Nf
 
         print(f"\n--Summary of two node events:")
         print(f"\nEligible pairs: {len(eligible_pairs)}, selected: {len(selected_pairs)}")
@@ -300,7 +257,11 @@ def run_experiment(report):
         print(f"Not selected: {dropped_pairs}")
 
         print("\n--Identified pairs of nodes with event by band (Yes/No):")
+        print(f"  True if either node is ranked 1 or 2 in the band, otherwise False")
         print(tabulate(identified_rows, headers=headers, tablefmt="github", floatfmt=float_format))
+        print("\n--Deviation values for each pair of nodes with event by band:")
+        print(f"  Deviation is the difference between event_filtered_x and background_filtered_x should be equal to jump * atom_output")
+        print(tabulate(dev_rows, headers=["Event pair"] + bands, tablefmt="github", floatfmt=float_format))
         print("\n--Output values for each pair of nodes with event by band:")
         print(tabulate(output_rows, headers=["Event pair"] + bands, tablefmt="github", floatfmt=float_format))
         print("\n--Rank of the event nodes for each pair of nodes with event by band:")
@@ -323,7 +284,7 @@ def main():
     # STEP 00. Initialize Reporting
     # ---------------------------------------------
 
-    report = HTMLReport(title=main_title)
+    report = HTMLReport(title=main_title) # Initialize the HTML report
 
     console_output = StringIO()
 

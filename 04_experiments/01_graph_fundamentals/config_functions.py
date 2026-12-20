@@ -40,10 +40,13 @@ class SignalCfg:
 @dataclass
 class EventsCfg:
     type: str
-    repeat: str
+    locations: str
+    degrees: list[int]
+    per_degree: int
+    location_seed: int
     value: float
     value_type: str
-    pairs_selection: str        # adjust the type to what you store
+    pairs_selection: str        #
     pair_hops_min: int          # Minimum hop distance for selecting node pairs for two_node events. Only used if pairs_selection is 'closest'.
     pair_hops_max: int          # Maximum hop distance for selecting node pairs for two_node events. Only used if pairs_selection is 'closest'.
     tie_tolerance: float        # Tolerance for tie-breaking when selecting closest node pairs for two_node events or similar

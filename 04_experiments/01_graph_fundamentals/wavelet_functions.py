@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 from pygsp import graphs, filters, plotting, utils
 from tabulate import tabulate
 from scipy.sparse import csgraph
+from general_functions import log
 
 # ----------------------------------------------------------
 # Helper function to build Atom Centers information
@@ -259,7 +260,25 @@ def wv_analysis(G, wavelet_filter, config, report):
 # ----------------------------------------------------------
 # Wavelet Filter: Filter signal over wavelet bank
 # ----------------------------------------------------------
-def wv_filter(G, wavelet_filter, input_x, config, report):
+def wv_filter(
+        G,
+        wavelet_filter,
+        input_x,
+        config, report,
+        silent=False):
+    """
+    Filter a signal over a wavelet bank.
+
+    :param G: Graph object containing the graph structure and properties
+    :param wavelet_filter: wavelet bank object containing the wavelet filter bank
+    :param input_x: Input signal to be filtered, shape (N,)
+    :param config: Dictionary containing configuration parameters for the filtering process
+    :param report: HTMLReport object for logging and reporting the filtering process
+    :param silent: Boolean flag to indicate if the function should print output, default is False
+    :return:
+    - filtered_x: Filtered signal, shape (N, Nf)
+    """
+
     # since there will be corrections of the same signal, the following naming convention is used:
     # {variable}_x: variable in raw x units
     # {variable}_y: variable in y units (either input to filter or output from filter)
@@ -272,12 +291,14 @@ def wv_filter(G, wavelet_filter, input_x, config, report):
     rescaled_smooth_y_hat = G.U.T @ input_y
 
     # 2. Filter the signal using the wavelet filter bank
-    print(f"\n--Filtering the signal using the wavelet filter bank:")
+    log(f"\n--Filtering the signal using the wavelet filter bank:", silent=silent)
     filtered_y = wavelet_filter.filter(input_y, method='exact')  # Use 'exact' method for accurate filtering). Shape of filtered_y is (N, n_filters),
-    print(f"  Wavelet coefficients shape: {filtered_y.shape}")
+    log(f"  Wavelet coefficients shape: {filtered_y.shape}", silent=silent)
 
     # 3. Spatial and spectral energy comparison for each filter
-    print(f"\n--Spatial and spectral energy comparison for each filter:")
+    log(f"\n--Spatial and spectral energy comparison for each filter (should be equal):", silent=silent)
+    log(f"  Spatial energy is computed as (Hammond 46) Σₙ|W(t,n)|²", silent=silent)
+    log(f"  Spectral energy is computed as (Hammond 46) Σ_ℓ g(tλ_ℓ)²ŷ_ℓ²", silent=silent)
     spatial_energy_filtered_y = []
     spectral_energy_filtered_y = []
     responses = wavelet_filter.evaluate(G.e)
@@ -289,7 +310,7 @@ def wv_filter(G, wavelet_filter, input_x, config, report):
             scale_val = wavelet_filter.scales[j - 1]
             label = f"\n  Wavelet {j} (scale = {g_f.smart_float_format(scale_val)})"
 
-        print(f"  {label}:")
+        log(f"  {label}:", silent=silent)
         # spatial energy of filter j before correction (as Hammond's equation 46 ) Σₙ|W(t,n)|² = Σ_ℓ g(tλ_ℓ)²ŷ_ℓ²
         spatial_energy_filtered_y.append(np.sum(np.abs(filtered_y)[:, j] ** 2))  # compute energy before correction
 
@@ -297,9 +318,9 @@ def wv_filter(G, wavelet_filter, input_x, config, report):
         spectral_energy_filtered_y.append(np.sum(rescaled_smooth_y_hat ** 2 * responses[j] ** 2))
 
         # print results
-        print(f"  Filtered y-signal spatial energy: {g_f.smart_float_format(spatial_energy_filtered_y[j])}")
-        print(f"  Filtered y-signal spectral energy: {g_f.smart_float_format(spectral_energy_filtered_y[j])}")
-        print(f"  Energy difference (spectral - spatial): {g_f.smart_float_format(spectral_energy_filtered_y[j] - spatial_energy_filtered_y[j])}")
+        log(f"  Filtered y-signal spatial energy: {g_f.smart_float_format(spatial_energy_filtered_y[j])}", silent=silent)
+        log(f"  Filtered y-signal spectral energy: {g_f.smart_float_format(spectral_energy_filtered_y[j])}", silent=silent)
+        log(f"  Energy difference (spectral - spatial): {g_f.smart_float_format(spectral_energy_filtered_y[j] - spatial_energy_filtered_y[j])}", silent=silent)
 
     # 4. Totals spatial and spectral energy comparison for all filters
     total_spatial_energy_filtered_y = np.sum(np.array(spatial_energy_filtered_y))
@@ -307,15 +328,15 @@ def wv_filter(G, wavelet_filter, input_x, config, report):
     G_lambda = np.sum(np.abs(responses) ** 2, axis=0)
     total_spectral_energy_filtered_y = np.sum(rescaled_smooth_y_hat ** 2 * G_lambda)
 
-    print(f"\n--Total spatial and spectral energy comparison for all filters:")
-    print(f"  Total filtered y-signal spatial energy: {g_f.smart_float_format(total_spatial_energy_filtered_y)}")
-    print(f"  Total filtered y-signal spectral energy: {g_f.smart_float_format(total_spectral_energy_filtered_y)}")
-    print(f"  Total spectral energy per filter: {g_f.smart_float_format(total_spectral_energy_per_filter)}")
-    print(f"  Total spectral difference (energy per filter - filtered y-signal): {g_f.smart_float_format(total_spectral_energy_per_filter - total_spectral_energy_filtered_y)}")
-    print(f"  Total energy difference (spectral - spatial): {g_f.smart_float_format(total_spectral_energy_filtered_y - total_spatial_energy_filtered_y)}")
+    log(f"\n--Total spatial and spectral energy comparison for all filters:", silent=silent)
+    log(f"  Total filtered y-signal spatial energy: {g_f.smart_float_format(total_spatial_energy_filtered_y)}", silent=silent)
+    log(f"  Total filtered y-signal spectral energy: {g_f.smart_float_format(total_spectral_energy_filtered_y)}", silent=silent)
+    log(f"  Total spectral energy per filter: {g_f.smart_float_format(total_spectral_energy_per_filter)}", silent=silent)
+    log(f"  Total spectral difference (energy per filter - filtered y-signal): {g_f.smart_float_format(total_spectral_energy_per_filter - total_spectral_energy_filtered_y)}", silent=silent)
+    log(f"  Total energy difference (spectral - spatial): {g_f.smart_float_format(total_spectral_energy_filtered_y - total_spatial_energy_filtered_y)}", silent=silent)
 
     # print energy share per band
-    print(f"\n--Energy share per band:")
+    log(f"\n--Energy share per band:", silent=silent)
     headers = ["Band", "Share %"]
     col_alignment = ("left", "right")
     float_format = ("", ".4f")
@@ -326,7 +347,7 @@ def wv_filter(G, wavelet_filter, input_x, config, report):
         energy_share = spatial_energy_filtered_y[j] / total_spatial_energy_filtered_y * 100
         rows.append([label,energy_share])
 
-    print(tabulate(rows, headers=headers, tablefmt="github", colalign=col_alignment, floatfmt=float_format))
+    log(tabulate(rows, headers=headers, tablefmt="github", colalign=col_alignment, floatfmt=float_format), silent=silent)
 
     # 5. Correct the filtered signal by dividing it by the square root of the degree of each node
     filtered_x = filtered_y / np.sqrt(G.dw)[:, None]
@@ -336,28 +357,28 @@ def wv_filter(G, wavelet_filter, input_x, config, report):
     g_at_0 = wavelet_filter.evaluate(0.0)   #shape = (n_filters,)
 
     # 6. Print filtered values at nodes 96, 101, and 115 for each filter (96 and 115 are twin nodes)
-    print(f"\n--Filtered signal values at nodes 96, 101, and 115 for each filter:")
+    log(f"\n--Filtered signal values at nodes 96, 101, and 115 for each filter:", silent=silent)
     for j in range(wavelet_filter.n_filters):
         if j == 0:
             label = "\n--Low-pass (Filter 0)"
         else:
             scale_val = wavelet_filter.scales[j - 1]
             label = f"\n--Wavelet {j} (scale = {g_f.smart_float_format(scale_val)})"
-        print(f"  {label}:")
-        print(f"  Filtered signal values at nodes:")
-        print(f"    Node 96: {g_f.smart_float_format(filtered_x[96, j])}")
-        print(f"    Node 101: {g_f.smart_float_format(filtered_x[101, j])}")
-        print(f"    Node 115: {g_f.smart_float_format(filtered_x[115, j])}")
-        print(f"  Difference between node 96 and node 115: {g_f.smart_float_format(filtered_x[96, j] - filtered_x[115, j])}")
-        print(f"\n  First 20 elements:")
-        print(f"    {filtered_x[:20, j]}")
+        log(f"  {label}:", silent=silent)
+        log(f"  Filtered signal values at nodes:", silent=silent)
+        log(f"    Node 96: {g_f.smart_float_format(filtered_x[96, j])}", silent=silent)
+        log(f"    Node 101: {g_f.smart_float_format(filtered_x[101, j])}", silent=silent)
+        log(f"    Node 115: {g_f.smart_float_format(filtered_x[115, j])}", silent=silent)
+        log(f"  Difference between node 96 and node 115: {g_f.smart_float_format(filtered_x[96, j] - filtered_x[115, j])}", silent=silent)
+        log(f"\n  First 20 elements:", silent=silent)
+        log(f"    {filtered_x[:20, j]}", silent=silent)
 
         # Compare each node with its prediction, and get the maximum deviation over all nodes in the graph for constant signal
         if config["signal"]["type"] == "constant":
             prediction = g_at_0[j] * upper_limit_random_signal          # shape = (n_filters,)
             max_dev = np.max(np.abs(filtered_x[:, j]) - prediction)     # shape = (n_filters,)
-            print(f"\n  Maximum deviation over all {G.N} nodes in the graph with expected value: {g_f.smart_float_format(max_dev)}")
-            print(f"  Maximum |value| for the filtered signal: {g_f.smart_float_format(np.max(np.abs(filtered_x[:, j])))}")
+            log(f"\n  Maximum deviation over all {G.N} nodes in the graph with expected value: {g_f.smart_float_format(max_dev)}", silent=silent)
+            log(f"  Maximum |value| for the filtered signal: {g_f.smart_float_format(np.max(np.abs(filtered_x[:, j])))}", silent=silent)
 
 
     # Perform identity check for twin nodes 96 and 115 using the wavelet filter bank
@@ -366,10 +387,10 @@ def wv_filter(G, wavelet_filter, input_x, config, report):
     # ψ₉₆ − ψ₁₁₅ = gⱼ(1)·(δ₉₆ − δ₁₁₅)
 
     # print filtered values differences for node 96 and 115 by band
-    print(f"\n--Identity check for Node 96 and 115 difference by band:")
-    print(f"  In case of atoms: (ψ₉₆ − ψ₁₁₅ = gⱼ(1)·(δ₉₆ − δ₁₁₅))")
-    print(f"  In case of signal: (out₉₆ − out₁₁₅ = gⱼ(1)·(x₉₆ − x₁₁₅))")
-    print()
+    log(f"\n--Identity check for Node 96 and 115 difference by band:", silent=silent)
+    log(f"  In case of atoms: (ψ₉₆ − ψ₁₁₅ = gⱼ(1)·(δ₉₆ − δ₁₁₅))", silent=silent)
+    log(f"  In case of signal: (out₉₆ − out₁₁₅ = gⱼ(1)·(x₉₆ − x₁₁₅))", silent=silent)
+    log("", silent=silent)
     headers = ["Band", "g_j(1)", "Predicted", "Observed"]
     col_alignment = ("left", "right", "right", "right")
     float_format = ("", ".3e", ".3e", ".3e")
@@ -390,7 +411,7 @@ def wv_filter(G, wavelet_filter, input_x, config, report):
             observed = filtered_x[96, j] - filtered_x[115, j]
             rows.append([label, g_j_1, predicted, observed])
 
-    print(tabulate(rows, headers=headers, tablefmt="github", colalign=col_alignment, floatfmt=float_format))
+    log(print(tabulate(rows, headers=headers, tablefmt="github", colalign=col_alignment, floatfmt=float_format)), silent=silent)
 
     return filtered_x
 
